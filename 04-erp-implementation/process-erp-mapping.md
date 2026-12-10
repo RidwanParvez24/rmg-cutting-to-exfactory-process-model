@@ -1,0 +1,29 @@
+# Process-to-ERP mapping
+
+Each ERP task in the BPMN model is mapped to an ERP page, the section responsible for it, the gate that must be true before the entry, and the quantity limit the ERP enforces.
+
+| Step | ERP task | Responsible | ERP page | Start gate | Quantity limit (ERP blocks above) | If check fails | Rules |
+|---|---|---|---|---|---|---|---|
+| 1. Stock Check & Requisition | Check finished-fabric stock in ERP | Cutting Section | Order Wise Finished Fabrics Stock Report | [add start gate] | [add quantity limit] | [add] | [add rules] |
+| 2. Fabric Issue | Issue fabric to Cutting with the batch card (in-house or sub-contract) | Finish Fabric Store | Knit Finish Fabric Issue | Fabric received in the finished fabric store | Issued qty <= received qty minus already issued | Block | R01-R02 |
+| 7. Lay & Spreading | Lay entry in ERP, roll-wise, including lay weight (enables recut tracking): total marker quantity from the lay sheet | Cutting Section | Cut and Lay Plan Entry | Fabric issued to cutting for this order and color | Planned qty x consumption <= issued fabric (within tolerance); lay weight <= fabric issued to the job | Block; additional fabric must be issued | R03-R04, R07 |
+| 8a. Fabric transfer between jobs (proposed) | Record the issue return of Job 2 fabric in ERP only, if already issued to Cutting (fabric stays in Cutting) | Cutting Section | Finish Fabric Issue Return | Fabric issued to Cutting under Job 2 | Return <= issued minus lay weight already entered | Block | R32 |
+| 8a. Fabric transfer between jobs (proposed) | Transfer fabric from Job 2 to Job 1, then issue to Cutting under Job 1 | Finish Fabric Store | Finish Fabric Transfer Entry | Job 1 fabric short; Job 1 TOD earlier than Job 2 | Transfer <= Job 2 stock in store | Block | R33 |
+| 9. Numbering & Stickering | Barcode sticker (bundle ticket entry, unique barcode): serial 1 to 24 | Cutting Section | Cut and Lay Plan Entry | Cut and Lay Plan Entry posted | Sum of bundle qty = cut qty for each size; no duplicate bundle ID | Block | R08-R09 |
+| 10. Cutting QC | Record the Cutting QC quantity (pass, reject, spot) after the QC Section inspection | Cutting Section | Cutting QC | QC inspection done; Cut and Lay Plan Entry posted | QC qty <= cut qty by size (pass + reject <= bundle qty); each reject raises a replacement cut | Block; a reject opens a replacement cut | R05-R06, R10-R12 |
+| 14. Embellishment Issue (Print / Embroidery) | Issue cut bundles to Print (print input) | Input Section | Issue to Embellishment Entry | [add start gate] | Print input <= cutting quantity | Block | E01 |
+| 15. Embellishment Recipe (if applicable) | Recipe mix / item transfer for print or embroidery | Print Section | Recipe Mix/Item Transfer Entry | [add start gate] | [add quantity limit] | [add] | [add rules] |
+| 15. Embellishment Recipe (if applicable) | Recipe entry for print or embroidery | Print Section | Recipe Entry | [add start gate] | [add quantity limit] | [add] | [add rules] |
+| 16. Embellishment QC, Output & Return | Record print output (after the manual print QC check) | Print Section | Embellishment Production Entry | [add start gate] | Print output <= print input | Block | E02 |
+| 16. Embellishment QC, Output & Return | Issue printed bundles to Embroidery after recording print output (embroidery input) | Print Section | Issue to Embellishment Entry | [add start gate] | Embroidery input <= cutting quantity | Block | E03 |
+| 16. Embellishment QC, Output & Return | Record embroidery output (after the manual embroidery QC check) | Embroidery Section | Embellishment Production Entry | [add start gate] | Embroidery output <= embroidery input | Block | E04 |
+| 18. Sewing Input | Create the sewing line | Input Section | Actual Production Resource Entry | [add start gate] | [add quantity limit] | [add] | R13 |
+| 18. Sewing Input | Record sewing input | Input Section | Sewing Input | Line assigned to style; trims and accessories issued; cutting entry posted | Input <= cutting quantity minus quantity already input | Block; missing trims put the bundle on hold | R13-R14 |
+| 19. Sewing | Record sewing output | Sewing Section | Sewing Output | Sewing input posted | Output <= sewing input minus quantity already output; alters return to the line; rejects raise a replacement cut | Block; a reject opens a replacement cut | R15-R19 |
+| 20. Wash (if applicable) | Receive garments for wash | Wash Section | Received for Wash Entry | Order flagged for wash in pre-cost; sewing output posted | Receive <= sewing output minus already received | Block; no entry if the order is not flagged for wash | R20-R21 |
+| 20. Wash (if applicable) | Deliver garments from wash | Wash Section | Delivery From Wash Entry | Wash receive posted | Delivery <= wash receive; loss above tolerance needs approval | Block; loss requires approval | R22 |
+| 21. Iron | Record iron output (pieces ironed and rejects) | Iron Section | Iron Entry | Sewing output posted (wash delivery posted if flagged) | Iron <= sewing output, or wash delivery if flagged, minus already ironed | Block | R23-R24 |
+| 22. Finishing | Record the finishing receipt | Finishing Section | Finishing | Iron entry posted | Finishing <= iron qty | Block | R25 |
+| 23. Finishing Inspection | Inspect all garments | Finishing Inspection | Finishing Inspection | Finishing entry posted | Lot qty <= finishing qty not yet inspected | Hold; a failed lot requires 100% recheck | R26-R27 |
+| 24. Garment Delivery (Ex-factory) | Record the ex-factory garment delivery | Delivery Section | Garments Delivery Return Entry | Lot AQL status = pass | Delivery <= AQL-passed qty minus already delivered, and within order qty plus shipment tolerance | Block | R28-R29 |
+| 24. Garment Delivery (Ex-factory) | Record delivery returns | Delivery Section | Delivery Return | [add start gate] | [add quantity limit] | [add] | [add rules] |
